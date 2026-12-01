@@ -64,10 +64,25 @@ class ParciafinalApplicationTests {
     }
 
     @Test
+    void estadoUniSoloAdmiteUno() throws Exception {
+        mockMvc.perform(post("/api/unidades")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unidad\":\"ABC\",\"descrip\":\"PRUEBA\",\"estadoUni\":2}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.estadoUni").exists());
+        mockMvc.perform(post("/api/unidades")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"unidad\":\"ABD\",\"descrip\":\"PRUEBA\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.estadoUni").value(1))
+                .andExpect(content().string(not(containsString("entidad"))));
+    }
+
+    @Test
     void responsableMuestraElCiEnmascarado() throws Exception {
         mockMvc.perform(post("/api/unidades")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"entidad\":\"143\",\"unidad\":\"SIS\",\"descrip\":\"CARRERA DE INGENIERIA DE SISTEMAS\",\"ciudad\":\"Potosi\",\"estadoUni\":1}"))
+                        .content("{\"unidad\":\"SIS\",\"descrip\":\"CARRERA DE INGENIERIA DE SISTEMAS\",\"ciudad\":\"Potosi\",\"estadoUni\":1}"))
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/api/oficinas")
                         .contentType(MediaType.APPLICATION_JSON)

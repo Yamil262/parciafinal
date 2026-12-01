@@ -1,5 +1,7 @@
 package com.sis414.parciafinal.controller;
 
+import com.sis414.parciafinal.common.EntidadActual;
+
 import com.sis414.parciafinal.common.PageResponse;
 import com.sis414.parciafinal.dto.*;
 import com.sis414.parciafinal.service.*;
@@ -17,12 +19,14 @@ import java.util.List;
 @RequestMapping("/api/unidades")
 @Tag(name = "Unidades administrativas", description = "Unidades administrativas de una entidad (tabla UNIDADADMIN). Raíz de la jerarquía.")
 public class UnidadAdminController {
+    private final EntidadActual entidadActual;
 
     private final UnidadAdminService unidadAdminService;
     private final OficinaService oficinaService;
     private final ActualService actualService;
 
-    public UnidadAdminController(UnidadAdminService unidadAdminService, OficinaService oficinaService, ActualService actualService) {
+    public UnidadAdminController(UnidadAdminService unidadAdminService, OficinaService oficinaService, ActualService actualService, EntidadActual entidadActual) {
+        this.entidadActual = entidadActual;
         this.unidadAdminService = unidadAdminService;
         this.oficinaService = oficinaService;
         this.actualService = actualService;
@@ -34,10 +38,10 @@ public class UnidadAdminController {
         return unidadAdminService.listar(pageable);
     }
 
-    @GetMapping("/{entidad}/{unidad}")
+    @GetMapping("/{unidad}")
     @Operation(summary = "Obtener unidad administrativa por clave")
-    public UnidadAdminResponse obtener(@PathVariable("entidad") String entidad, @PathVariable("unidad") String unidad) {
-        return unidadAdminService.obtener(entidad, unidad);
+    public UnidadAdminResponse obtener(@PathVariable("unidad") String unidad) {
+        return unidadAdminService.obtener(entidadActual.codigo(), unidad);
     }
 
     @PostMapping
@@ -46,28 +50,28 @@ public class UnidadAdminController {
         return ResponseEntity.status(HttpStatus.CREATED).body(unidadAdminService.crear(request));
     }
 
-    @PutMapping("/{entidad}/{unidad}")
+    @PutMapping("/{unidad}")
     @Operation(summary = "Modificar unidad administrativa")
-    public UnidadAdminResponse actualizar(@PathVariable("entidad") String entidad, @PathVariable("unidad") String unidad, @Valid @RequestBody UnidadAdminRequest request) {
-        return unidadAdminService.actualizar(entidad, unidad, request);
+    public UnidadAdminResponse actualizar(@PathVariable("unidad") String unidad, @Valid @RequestBody UnidadAdminRequest request) {
+        return unidadAdminService.actualizar(entidadActual.codigo(), unidad, request);
     }
 
-    @DeleteMapping("/{entidad}/{unidad}")
+    @DeleteMapping("/{unidad}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Eliminar unidad administrativa")
-    public void eliminar(@PathVariable("entidad") String entidad, @PathVariable("unidad") String unidad) {
-        unidadAdminService.eliminar(entidad, unidad);
+    public void eliminar(@PathVariable("unidad") String unidad) {
+        unidadAdminService.eliminar(entidadActual.codigo(), unidad);
     }
 
-    @GetMapping("/{entidad}/{unidad}/oficinas")
+    @GetMapping("/{unidad}/oficinas")
     @Operation(summary = "Oficinas de la unidad")
-    public List<OficinaResponse> oficinas(@PathVariable("entidad") String entidad, @PathVariable("unidad") String unidad) {
-        return oficinaService.listarPorUnidad(entidad, unidad);
+    public List<OficinaResponse> oficinas(@PathVariable("unidad") String unidad) {
+        return oficinaService.listarPorUnidad(entidadActual.codigo(), unidad);
     }
 
-    @GetMapping("/{entidad}/{unidad}/activos")
+    @GetMapping("/{unidad}/activos")
     @Operation(summary = "Activos fijos de la unidad")
-    public List<ActualResponse> activos(@PathVariable("entidad") String entidad, @PathVariable("unidad") String unidad) {
-        return actualService.listarPorUnidad(entidad, unidad);
+    public List<ActualResponse> activos(@PathVariable("unidad") String unidad) {
+        return actualService.listarPorUnidad(entidadActual.codigo(), unidad);
     }
 }

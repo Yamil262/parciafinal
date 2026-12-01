@@ -1,6 +1,8 @@
 
 package com.sis414.parciafinal.service;
 
+import com.sis414.parciafinal.common.EntidadActual;
+
 import com.sis414.parciafinal.common.PageResponse;
 import com.sis414.parciafinal.dto.*;
 import com.sis414.parciafinal.entity.*;
@@ -14,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UnidadAdminService {
+    private final EntidadActual entidadActual;
 
     private final UnidadAdminRepository unidadAdminRepository;
     private final OficinaRepository oficinaRepository;
@@ -22,7 +25,8 @@ public class UnidadAdminService {
     public UnidadAdminService(
             UnidadAdminRepository unidadAdminRepository,
             OficinaRepository oficinaRepository,
-            AuxiliarRepository auxiliarRepository) {
+            AuxiliarRepository auxiliarRepository, EntidadActual entidadActual) {
+        this.entidadActual = entidadActual;
 
         this.unidadAdminRepository = unidadAdminRepository;
         this.oficinaRepository = oficinaRepository;
@@ -69,13 +73,6 @@ public class UnidadAdminService {
             );
         }
 
-        if (request.entidad() == null ||
-                request.entidad().isBlank()) {
-
-            throw new BadRequestException(
-                    "El campo entidad es obligatorio"
-            );
-        }
 
         if (request.unidad() == null ||
                 request.unidad().isBlank()) {
@@ -86,7 +83,7 @@ public class UnidadAdminService {
         }
 
         UnidadAdminId id = new UnidadAdminId(
-                request.entidad(),
+                entidadActual.codigo(),
                 request.unidad()
         );
 
@@ -94,14 +91,13 @@ public class UnidadAdminService {
 
             throw new ConflictException(
                     "Ya existe unidad administrativa con clave ["
-                            + request.entidad() + ", "
                             + request.unidad() + "]"
             );
         }
 
         UnidadAdmin e = new UnidadAdmin();
 
-        e.setEntidad(request.entidad());
+        e.setEntidad(entidadActual.codigo());
         e.setUnidad(request.unidad());
 
         aplicar(e, request);
@@ -171,7 +167,7 @@ public class UnidadAdminService {
 
         e.setDescrip(r.descrip());
         e.setCiudad(r.ciudad());
-        e.setEstadoUni(r.estadoUni());
+        e.setEstadoUni(1); // ESTADOUNI siempre vale 1
     }
 
     // VALIDAR REFERENCIAS
@@ -184,7 +180,6 @@ public class UnidadAdminService {
     private UnidadAdminResponse toResponse(UnidadAdmin e) {
 
         return new UnidadAdminResponse(
-                e.getEntidad(),
                 e.getUnidad(),
                 e.getDescrip(),
                 e.getCiudad(),

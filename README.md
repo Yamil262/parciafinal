@@ -18,12 +18,12 @@ Al primer arranque Hibernate crea las tablas y `SeedDataLoader` carga `src/main/
 ## Cómo se relacionan las tablas
 
 ```
-UnidadAdmin (entidad, unidad)
- ├─< Oficina (entidad, unidad, codOfic)
- │    ├─< Resp (entidad, unidad, codOfic, codResp)
+UnidadAdmin (unidad)
+ ├─< Oficina (unidad, codOfic)
+ │    ├─< Resp (unidad, codOfic, codResp)
  │    └─< Actual            (activo asignado a oficina)
- ├─< Auxiliar (entidad, unidad, codCont, codAux) >─ CodCont
- └─< Actual (entidad, unidad, codigo)
+ ├─< Auxiliar (unidad, codCont, codAux) >─ CodCont
+ └─< Actual (unidad, codigo)
         ├─ Auxiliar · CodCont · Oficina · Resp · Estado
         ├─< Reval        (revaluaciones del activo)
         └─< Trasfe       (transferencias del activo)
@@ -33,6 +33,8 @@ MotivoBaja ─< ActivoBaja                      Estado ─< Actual
 Catálogos sueltos: Mes, ClaDepts (departamentos), OrganismoFin, Config, Usuario (passw)
 ```
 
+- **En `UNIDADADMIN` la `entidad` es un dato interno del sistema**: no se pide ni se muestra en los endpoints de `/api/unidades`; el servidor la completa con la propiedad `parciafinal.entidad` (variable `ENTIDAD`, por defecto `143`). La clave visible de una unidad es solo `unidad`.
+- **`estadoUni`** (ESTADOUNI) de una unidad solo admite el valor `1`; si se omite se guarda 1 y cualquier otro número responde 400.
 - Las claves son **las naturales del DBF** (`@IdClass` compuestas): las URLs llevan los campos de la clave, por ejemplo `/api/oficinas/{entidad}/{unidad}/{codOfic}`. No hay ids artificiales salvo en `Config`, `ActivoBaja`, `Reval` y `Trasfe`, que en el DBF no tienen clave única.
 - Las relaciones `@ManyToOne` son de **solo lectura y sin restricción FK**; sirven para mostrar nombres (`unidadDescrip`, `oficinaNombre`). La integridad se valida en los `service`: al crear o modificar se comprueba que existan los registros padre, y al eliminar que no haya hijos.
 
@@ -42,7 +44,7 @@ Todos tienen: `GET` (paginado `?page=0&size=20&sort=campo,asc`), `GET /{clave}`,
 
 | Ruta | Tabla DBF | Clave | Registros cargados |
 |---|---|---|---|
-| `/api/unidades` | `unidadadmin` | entidad, unidad | 0 (se crean por API) |
+| `/api/unidades` | `unidadadmin` | unidad | 0 (se crean por API) |
 | `/api/oficinas` | `oficina` | entidad, unidad, codOfic | 0 |
 | `/api/responsables` | `resp` | entidad, unidad, codOfic, codResp | 0 |
 | `/api/auxiliares` | `auxiliar` | entidad, unidad, codCont, codAux | 0 |
@@ -65,7 +67,7 @@ Todos tienen: `GET` (paginado `?page=0&size=20&sort=campo,asc`), `GET /{clave}`,
 
 Endpoints anidados:
 
-- `GET /api/unidades/{entidad}/{unidad}/oficinas` y `/activos`
+- `GET /api/unidades/{unidad}/oficinas` y `/activos`
 - `GET /api/oficinas/{entidad}/{unidad}/{codOfic}/responsables` y `/activos`
 - `GET /api/activos/{entidad}/{unidad}/{codigo}/revaluaciones` y `/transferencias`
 - `GET /api/cuentas-contables/{codCont}/auxiliares`
@@ -88,7 +90,7 @@ Endpoints anidados:
 
 Como las tablas operativas (unidades, oficinas, responsables, auxiliares, activos) vienen vacías en los DBF, se crean en este orden por la API:
 
-1. `POST /api/unidades` → `{ "entidad": "143", "unidad": "SIS", "descrip": "CARRERA DE INGENIERIA DE SISTEMAS", "ciudad": "Potosi", "estadoUni": 1 }`
+1. `POST /api/unidades` → `{ "unidad": "SIS", "descrip": "CARRERA DE INGENIERIA DE SISTEMAS", "ciudad": "Potosi", "estadoUni": 1 }` (la entidad la pone el sistema: 143)
 2. `POST /api/oficinas` → `{ "entidad": "143", "unidad": "SIS", "codOfic": 1, "nomOfic": "DIRECCION" }`
 3. `POST /api/responsables` → `{ "entidad": "143", "unidad": "SIS", "codOfic": 1, "codResp": 1, "nomResp": "JUAN PEREZ", "cargo": "DIRECTOR", "ci": "12345678" }`
 4. `POST /api/auxiliares` (opcional) y luego `POST /api/activos`.
